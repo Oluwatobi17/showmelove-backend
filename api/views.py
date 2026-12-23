@@ -197,18 +197,18 @@ def UpdateDeposit(payment_id):
             user.total_revenue = user.total_revenue + payment_details.get("pay_amount");
             user.available_balance = user.available_balance + payment_details.get("pay_amount");
             user.save();
-        # else:
-        #     status = 'P';
-        #     if payment_details.get("payment_status")=="failed" or payment_details.get("payment_status")=="expired":
-        #         status = 'F';
+        else:
+            status = 'P';
+            if payment_details.get("payment_status")=="failed" or payment_details.get("payment_status")=="expired":
+                status = 'F';
 
-        #     if Transaction.objects.filter(narration=payment_details.get("order_description")).exists()==False:
-        #         trans = Transaction.objects.create(user=user,transaction_type='D',status=status,amount=payment_details.get("pay_amount"),payment_method=pay_type,receiving_wallet=payment_details.get("pay_address"),narration=payment_details.get("order_description"));
-        #         trans.save();
-        #     else:
-        #         trans = Transaction.objects.get(narration=payment_details.get("order_description"));
-        #         trans.status = status;
-        #         trans.save();
+            if Transaction.objects.filter(narration=payment_id).exists()==False:
+                trans = Transaction.objects.create(user=user,transaction_type='D',status=status,amount=payment_details.get("pay_amount"),payment_method="CRYPTO",receiving_wallet=payment_details.get("pay_address"),narration=payment_id);
+                trans.save();
+            else:
+                trans = Transaction.objects.get(narration=payment_id);
+                trans.status = status;
+                trans.save();
 
         return True;
     else:
@@ -247,13 +247,12 @@ def paystack_webhook(request):
     event = payload.get("event")
     data = payload.get("data", {})
     metadata = data.get("metadata", {})
-    print(metadata);
 
     # 3. Handle successful charges
     if event == "charge.success":
         reference = data.get("reference")
-        amount = round(int(metadata.get('custom_fields')[0].get('amount'))*100)     # In cents (for USD) or kobo (for NGN)
-        currency = data.get("currency")  # e.g., "USD"
+        amount = round(int(metadata.get('custom_fields')[0].get('amount')))     # In cents (for USD) or kobo (for NGN)
+        # currency = data.get("currency")  # e.g., "USD"
         creator = metadata.get('custom_fields')[0].get('creator')
         message = metadata.get('custom_fields')[0].get('message')
         benefactor = metadata.get('custom_fields')[0].get('benefactor')
@@ -261,6 +260,9 @@ def paystack_webhook(request):
 
         # Fetch your order by `reference`
         user = get_object_or_404(User, username=creator);
+        user.available_balance = user.available_balance + amount;
+        user.total_revenue = user.total_revenue + amount;
+        user.save();
         trans = Transaction.objects.create(user=user,message=message,make_secret=make_secret,narration=reference,amount=amount,transaction_type='G',status='S',payment_method='PAYSTACK',benefactor=benefactor)
         trans.save();
 

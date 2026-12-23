@@ -141,7 +141,8 @@ USE_I18N = True
 
 USE_TZ = True
 
-PAYSTACK_SECRET_KEY = os.environ['PAYSTACK_SECRET_KEY']
+PAYSTACK_SECRET_KEY = os.environ['PAYSTACK_SECRET_KEY'];
+NOWPAYMENTS_IPN_SECRET = os.environ['NOWPAYMENTS_IPN_SECRET'];
 
 
 # Static files (CSS, JavaScript, Images)
