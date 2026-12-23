@@ -247,6 +247,7 @@ def paystack_webhook(request):
     event = payload.get("event")
     data = payload.get("data", {})
     metadata = data.get("metadata", {})
+    print(metadata);
 
     # 3. Handle successful charges
     if event == "charge.success":
