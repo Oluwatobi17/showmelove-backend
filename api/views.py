@@ -197,18 +197,18 @@ def UpdateDeposit(payment_id):
             user.total_revenue = user.total_revenue + payment_details.get("pay_amount");
             user.available_balance = user.available_balance + payment_details.get("pay_amount");
             user.save();
-        # else:
-        #     status = 'P';
-        #     if payment_details.get("payment_status")=="failed" or payment_details.get("payment_status")=="expired":
-        #         status = 'F';
+         else:
+             status = 'P';
+             if payment_details.get("payment_status")=="failed" or payment_details.get("payment_status")=="expired":
+                 status = 'F';
 
-        #     if Transaction.objects.filter(narration=payment_details.get("order_description")).exists()==False:
-        #         trans = Transaction.objects.create(user=user,transaction_type='D',status=status,amount=payment_details.get("pay_amount"),payment_method=pay_type,receiving_wallet=payment_details.get("pay_address"),narration=payment_details.get("order_description"));
-        #         trans.save();
-        #     else:
-        #         trans = Transaction.objects.get(narration=payment_details.get("order_description"));
-        #         trans.status = status;
-        #         trans.save();
+             if Transaction.objects.filter(narration=payment_id).exists()==False:
+                 trans = Transaction.objects.create(user=user,transaction_type='D',status=status,amount=payment_details.get("pay_amount"),payment_method="CRYPTO",receiving_wallet=payment_details.get("pay_address"),narration=payment_id);
+                 trans.save();
+             else:
+                 trans = Transaction.objects.get(narration=payment_id);
+                 trans.status = status;
+                 trans.save();
 
         return True;
     else:
