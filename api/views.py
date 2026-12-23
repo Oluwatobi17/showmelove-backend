@@ -185,6 +185,7 @@ def UpdateDeposit(payment_id):
     if response.status_code==201 or response.status_code==200:
         payment_details = response.json();
         data = json.loads(payment_details.get("order_description"));
+        print(data);
         
         good_to_go = payment_details.get("payment_status")=="finished"; #payment_details.payment_status=="confirming" or payment_details.payment_status=="confirmed" or payment_details.payment_status=="sending" or 
         
