@@ -12,11 +12,15 @@ urlpatterns = [
     path("password-reset/", views.PasswordResetRequestView.as_view(), name="password_reset"),
     path("password-reset/confirm/", views.PasswordResetConfirmView.as_view(), name="password_reset_confirm"),
     path("lovers-transactions/", views.LoversTransactionsView.as_view(), name="get_lovers_transactions"),
-    path("lovers-transactions/public/", views.PublicLoversTransactionsView.as_view(), name="public_lovers_transactions"),
+    path("lovers-transactions/public/<str:username>/", views.PublicLoversTransactionsView.as_view(), name="public_lovers_transactions"),
     path("withdraw/", views.WithdrawView.as_view(), name="withdraw"),
+    path("update-about/<int:pk>/", views.UpdateAboutYouView.as_view(), name="update_about"),
     path("withdrawal-history/", views.RecentWithdrawalView.as_view(), name="get_withdrawal_history"),
     path("user/<int:pk>/", views.UserInfoView.as_view(), name="get_user_information"),
+    path("get-user/<str:username>/", views.UserPublicInfoView.as_view(), name="user_public_information"),
     path("changepassword/<int:pk>/", views.UpdatePasswordView.as_view(), name="update_password"),
+    path("support/crypto/", views.nowpayments_ipn_webhook, name="nowpayments_ipn"),
+    path("paystack/confirmpayment/", views.paystack_webhook, name="paystack-webhook"),
     
     # path("merge-profit/", views.MergeProfitView, name="merge_profit"),
     # path("deposit-history/", views.RecentDepositView.as_view(), name="get_deposit_history"),
@@ -25,8 +29,7 @@ urlpatterns = [
     # path("refered/", views.ReferedView.as_view(), name="get_refered"),
     
     # path("notifications/", views.NotificationView.as_view(), name="get_notifications"),
-    # path("update-wallet/<int:pk>/", views.UpdateWalletView.as_view(), name="update_wallet"),
-
+    
 
     # path("admin/allusers/", views.AllUsersView.as_view(), name="get_all_user_information"),
     # path("admin/withdrawals/", views.WithdrawalRequestsView.as_view(), name="withdrawal_requests"),

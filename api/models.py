@@ -5,6 +5,7 @@ from django.utils import timezone
 class User(AbstractUser):
     total_revenue = models.DecimalField(default=0.0, max_digits=15, decimal_places=2);
     available_balance = models.DecimalField(default=0.0, max_digits=15, decimal_places=2);
+    about_you = models.TextField(default="");
     
     def __str__(self):
         return self.email;
@@ -22,7 +23,7 @@ class Transaction(models.Model):
     )
 
     PAYMENT_TYPE = (
-        ('NOWPAYMENT', 'NOWPAYMENT'),
+        ('CRYPTO', 'CRYPTO'),
         ('PAYSTACK', 'PAYSTACK'),
         ('INTERSWITCH', 'INTERSWITCH'),
         ('REMITA', 'REMITA'),

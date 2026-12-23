@@ -11,7 +11,7 @@ User = get_user_model()
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["email", "username", "password", "first_name", "last_name"]
+        fields = ["email", "username", "password", "about_you"]
         extra_kwargs = {"password": {"write_only": True}}
 
     def create(self, validated_data):
@@ -21,7 +21,7 @@ class UserSerializer(serializers.ModelSerializer):
 class LoversTransactionsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Transaction
-        fields = ["transaction_type","amount","date","status","payment_method","benefactor"]
+        fields = ["id","transaction_type","make_secret","amount","date","status","payment_method","benefactor","message"]
 
 class WithdrawalSerializer(serializers.ModelSerializer):
     class Meta:
@@ -31,13 +31,19 @@ class WithdrawalSerializer(serializers.ModelSerializer):
 class RecentTransactionsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Transaction
-        fields = ["transaction_type", "amount", "date", "status", "payment_method", "user"]
+        fields = ["id","transaction_type", "amount", "date", "status", "payment_method", "user"]
 
 class UserInformationSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id","username","email","first_name","last_name","total_revenue","available_balance"]
+        fields = ["id","username","email","first_name","last_name","total_revenue","available_balance","about_you"]
         extra_kwargs = {"email": {"read_only": True},"username": {"read_only": True},"first_name": {"read_only": True},"last_name": {"read_only": True},"available_balance": {"read_only": True}, "total_revenue": {"read_only": True}}
+
+class PublicUserInfoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["username","about_you"]
+        extra_kwargs = {"about_you": {"read_only": True},"username": {"read_only": True}}
 
 class PasswordUpdateSerializer(serializers.ModelSerializer):
     old_password = serializers.CharField(required=True, write_only=True)
@@ -47,7 +53,12 @@ class PasswordUpdateSerializer(serializers.ModelSerializer):
         model = User
         fields = ["old_password", "new_password"]
         extra_kwargs = {"password": {"write_only": True}}
-        
+    
+class AboutUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["about_you"]
+
 # class ProfitHistorySerializer(serializers.ModelSerializer):
 #     class Meta:
 #         model = Transaction
@@ -62,12 +73,6 @@ class PasswordUpdateSerializer(serializers.ModelSerializer):
 #     class Meta:
 #         model = Notification
 #         fields = ["message", "date", "status"]
-
-# class WalletSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = User
-#         fields = ["wallet_address","wallet_type","password"]
-#         extra_kwargs = {"password": {"write_only": True}}
 
 # class TopUpSerializer(serializers.ModelSerializer):
 #     amount = serializers.DecimalField(required=True,max_digits=15, decimal_places=2, write_only=True);

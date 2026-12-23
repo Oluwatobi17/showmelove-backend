@@ -1,12 +1,14 @@
 from django.shortcuts import render, get_object_or_404
 from rest_framework import generics, serializers
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from .serializers import UserSerializer,PasswordUpdateSerializer,LoversTransactionsSerializer,WithdrawalSerializer,UserInformationSerializer,RecentTransactionsSerializer
+from .serializers import UserSerializer,PublicUserInfoSerializer,AboutUpdateSerializer,PasswordUpdateSerializer,LoversTransactionsSerializer,WithdrawalSerializer,UserInformationSerializer,RecentTransactionsSerializer
 from .models import User, Transaction
 from .email_utils import send_custom_email
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 from django.http import HttpResponse, JsonResponse
+from rest_framework.response import Response
+from rest_framework import status
 from decimal import Decimal
 import requests
 import hmac
@@ -68,20 +70,26 @@ class LoversTransactionsView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user;
-        return Transaction.objects.filter(user=user,transaction_type='G',status='S').order_by('-date');
+        return Transaction.objects.filter(user=user).order_by('-date');
 
 class PublicLoversTransactionsView(generics.ListAPIView):
     permission_classes = [AllowAny]
     serializer_class = LoversTransactionsSerializer
 
     def get_queryset(self):
-        user = self.request.user;
-        return Transaction.objects.filter(user=user,transaction_type='G',status='S',make_secret=False).order_by('-date');
+        user = get_object_or_404(User, username=self.kwargs.get('username'));
+        return Transaction.objects.filter(user=user,transaction_type='G',status='S').order_by('-date'); #make_secret=False
 
 class UserInfoView(generics.RetrieveAPIView):
     queryset = User.objects.all()
     permission_classes = [IsAuthenticated]
     serializer_class = UserInformationSerializer
+
+class UserPublicInfoView(generics.RetrieveAPIView):
+    queryset = User.objects.all()
+    lookup_field = 'username';
+    permission_classes = [AllowAny]
+    serializer_class = PublicUserInfoSerializer
 
 class WithdrawView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
@@ -120,7 +128,7 @@ class UpdatePasswordView(generics.UpdateAPIView):
                 "message": serializer.errors
             });
 
-        user = get_object_or_404(User, username=self.request.user);
+        user = get_object_or_404(User, email=self.request.user);
 
         if(user.check_password(serializer.validated_data['old_password'])):
             user.set_password(serializer.validated_data['new_password']);
@@ -176,43 +184,104 @@ def UpdateDeposit(payment_id):
 
     if response.status_code==201 or response.status_code==200:
         payment_details = response.json();
+        data = json.loads(payment_details.get("order_description"));
         
         good_to_go = payment_details.get("payment_status")=="finished"; #payment_details.payment_status=="confirming" or payment_details.payment_status=="confirmed" or payment_details.payment_status=="sending" or 
-        pay_type = "BTC";
-        # if payment_details.get("pay_currency")=="usdterc20": pay_type = "ERC20";
-        # elif payment_details.get("pay_currency")=="usdttrc20": pay_type = "TRC20";
-
-        user = get_object_or_404(User, email=payment_details.get("order_description"));
+        
+        user = get_object_or_404(User, username=data['creator']);
 
         if good_to_go:
-            if Transaction.objects.filter(narration=payment_details.get("order_description")).exists()==False:
-                trans = Transaction.objects.create(user=user,transaction_type='D',status='S',amount=payment_details.get("pay_amount"),payment_method=pay_type,receiving_wallet=payment_details.get("pay_address"),narration=payment_details.get("order_description"));
-                trans.save();
-            else:
-                trans = get_object_or_404(Transaction, narration=payment_details.get("order_description"));
-                trans.status = 'S';
-                trans.save();
-
-            no_of_trans = len(Transaction.objects.filter(status='S',transaction_type='D',user=user));
-            if no_of_trans==0: # In-case this is the user's first deposit
-                user.earning_status = True;
-
+            trans = Transaction.objects.create(user=user,transaction_type='G',status='S',amount=payment_details.get("pay_amount"),payment_method="CRYPTO",benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
+            trans.save();
+            
+            user.total_revenue = user.total_revenue + payment_details.get("pay_amount");
             user.available_balance = user.available_balance + payment_details.get("pay_amount");
-            user.portfolio_value = user.portfolio_value + payment_details.get("pay_amount");
             user.save();
-        else:
-            status = 'P';
-            if payment_details.get("payment_status")=="failed" or payment_details.get("payment_status")=="expired":
-                status = 'F';
+        # else:
+        #     status = 'P';
+        #     if payment_details.get("payment_status")=="failed" or payment_details.get("payment_status")=="expired":
+        #         status = 'F';
 
-            if Transaction.objects.filter(narration=payment_details.get("order_description")).exists()==False:
-                trans = Transaction.objects.create(user=user,transaction_type='D',status=status,amount=payment_details.get("pay_amount"),payment_method=pay_type,receiving_wallet=payment_details.get("pay_address"),narration=payment_details.get("order_description"));
-                trans.save();
-            else:
-                trans = Transaction.objects.get(narration=payment_details.get("order_description"));
-                trans.status = status;
-                trans.save();
+        #     if Transaction.objects.filter(narration=payment_details.get("order_description")).exists()==False:
+        #         trans = Transaction.objects.create(user=user,transaction_type='D',status=status,amount=payment_details.get("pay_amount"),payment_method=pay_type,receiving_wallet=payment_details.get("pay_address"),narration=payment_details.get("order_description"));
+        #         trans.save();
+        #     else:
+        #         trans = Transaction.objects.get(narration=payment_details.get("order_description"));
+        #         trans.status = status;
+        #         trans.save();
 
         return True;
     else:
         return False;
+
+
+# import hashlib
+# import hmac
+# import json
+# from django.conf import settings
+# from django.http import HttpResponse
+# from django.views.decorators.csrf import csrf_exempt
+# from django.views.decorators.http import require_POST
+
+@csrf_exempt
+@require_POST
+def paystack_webhook(request):
+    paystack_signature = request.headers.get("x-paystack-signature")
+    if not paystack_signature:
+        return HttpResponse(status=400)
+
+    computed_hmac = hmac.new(
+        key=settings.PAYSTACK_SECRET_KEY.encode("utf-8"),
+        msg=request.body,
+        digestmod=hashlib.sha512,
+    ).hexdigest()
+
+    if not hmac.compare_digest(computed_hmac, paystack_signature):
+        return HttpResponse(status=401)
+
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return HttpResponse(status=400)
+
+    event = payload.get("event")
+    data = payload.get("data", {})
+    metadata = data.get("metadata", {})
+
+    # 3. Handle successful charges
+    if event == "charge.success":
+        reference = data.get("reference")
+        amount = round(int(data.get("amount"))*100)     # In cents (for USD) or kobo (for NGN)
+        currency = data.get("currency")  # e.g., "USD"
+        creator = data["metadata"]["creator"]
+        message = data["metadata"]["message"]
+        benefactor = data["metadata"]["benefactor"]
+        make_secret = data["metadata"]["make_secret"]
+
+        # Fetch your order by `reference`
+        user = get_object_or_404(User, username=creator);
+        trans = Transaction.objects.create(user=user,message=message,make_secret=make_secret,narration=reference,amount=amount,transaction_type='G',status='S',payment_method='PAYSTACK',benefactor=benefactor)
+        trans.save();
+
+    # 4. Always return 200 OK quickly so Paystack stops retrying
+    return HttpResponse(status=200)
+
+
+class UpdateAboutYouView(generics.UpdateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = AboutUpdateSerializer
+    queryset = User.objects.all();
+
+    def perform_update(self, serializer):
+        if(serializer.is_valid==False):
+            print("Got here ooo")
+            raise serializers.ValidationError({
+                "status": 400,
+                "message": serializer.errors
+            });
+
+        serializer.save();
+        return Response(
+            {"detail": "Update successfully!"},
+            status=status.HTTP_200_OK,
+        )
