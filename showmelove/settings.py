@@ -13,8 +13,8 @@ SECRET_KEY = os.environ['SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ['DEBUG']
 
-ALLOWED_HOSTS = []
-FRONTEND_URL = "http://localhost:3000";
+ALLOWED_HOSTS = ["*"]
+FRONTEND_URL = "https://showmeloves.netlify.app";
 
 # Application definition
 
@@ -50,6 +50,7 @@ PASSWORD_RESET_TIMEOUT = 3600
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://showmeloves.netlify.app",
 ]
 
 CORS_ALLOW_ALL_ORIGINS = True
