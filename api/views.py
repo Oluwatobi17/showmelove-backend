@@ -164,7 +164,7 @@ def nowpayments_ipn_webhook(request):
     except json.JSONDecodeError:
         return JsonResponse({'error': 'Invalid JSON'}, status=400)
 
-    ipn_secret = getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
+    ipn_secret = 'Nfs5qwUxJaWE4DfyLh4rb6Xu40mYo7to'; #getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
     if not verify_nowpayments_signature(data, signature, ipn_secret):
         return JsonResponse({'error': 'Invalid signature'}, status=403)
 
