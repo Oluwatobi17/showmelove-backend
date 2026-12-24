@@ -50,6 +50,7 @@ PASSWORD_RESET_TIMEOUT = 3600
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://showmeloves.netlify.app",
 ]
 
 CORS_ALLOW_ALL_ORIGINS = True
