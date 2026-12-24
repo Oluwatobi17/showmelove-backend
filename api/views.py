@@ -173,7 +173,6 @@ def nowpayments_ipn_webhook(request):
     payment_id = data.get('payment_id')
 
     UpdateDeposit(payment_id);
-    print(payment_id);
 
     # Always return a 200 OK so NOWPayments knows you received the webhook
     return HttpResponse(status=200);
@@ -183,10 +182,11 @@ def UpdateDeposit(payment_id):
         "x-api-key": getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
     });
 
+    print(response);
+
     if response.status_code==201 or response.status_code==200:
         payment_details = response.json();
         data = json.loads(payment_details.get("order_description"));
-        print(data);
         
         good_to_go = payment_details.get("payment_status")=="finished"; #payment_details.payment_status=="confirming" or payment_details.payment_status=="confirmed" or payment_details.payment_status=="sending" or 
         
@@ -249,7 +249,6 @@ def paystack_webhook(request):
     event = payload.get("event")
     data = payload.get("data", {})
     metadata = data.get("metadata", {})
-    print(metadata)
 
     # 3. Handle successful charges
     if event == "charge.success":
