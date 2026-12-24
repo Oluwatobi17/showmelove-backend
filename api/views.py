@@ -164,7 +164,7 @@ def nowpayments_ipn_webhook(request):
     except json.JSONDecodeError:
         return JsonResponse({'error': 'Invalid JSON'}, status=400)
 
-    ipn_secret = 'Nfs5qwUxJaWE4DfyLh4rb6Xu40mYo7to'; #getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
+    ipn_secret = getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
     if not verify_nowpayments_signature(data, signature, ipn_secret):
         return JsonResponse({'error': 'Invalid signature'}, status=403)
 
@@ -179,11 +179,11 @@ def nowpayments_ipn_webhook(request):
 
 def UpdateDeposit(payment_id):
     response = requests.get('https://api.nowpayments.io/v1/payment/{}'.format(payment_id), headers={
-        "x-api-key": getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
+        "x-api-key": getattr(settings, 'NOWPAYMENTS_API_KEY', '')
     });
 
     print(response);
-    print(getattr(settings, 'NOWPAYMENTS_IPN_SECRET', ''));
+    print(getattr(settings, 'NOWPAYMENTS_API_KEY', ''));
     print(payment_id);
 
     if response.status_code==201 or response.status_code==200:
