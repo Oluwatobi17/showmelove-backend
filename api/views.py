@@ -179,7 +179,7 @@ def nowpayments_ipn_webhook(request):
 
 def UpdateDeposit(payment_id):
     response = requests.get('https://api.nowpayments.io/v1/payment/{}'.format(payment_id), headers={
-        "x-api-key": getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
+        "x-api-key": 'Nfs5qwUxJaWE4DfyLh4rb6Xu40mYo7to' #getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
     });
 
     print(response);
