@@ -143,6 +143,7 @@ USE_TZ = True
 
 PAYSTACK_SECRET_KEY = os.environ['PAYSTACK_SECRET_KEY'];
 NOWPAYMENTS_IPN_SECRET = os.environ['NOWPAYMENTS_IPN_SECRET'];
+NOWPAYMENTS_API_KEY = os.environ['NOWPAYMENTS_API_KEY'];
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
