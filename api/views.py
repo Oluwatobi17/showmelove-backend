@@ -185,14 +185,15 @@ def UpdateDeposit(payment_id):
     if response.status_code==201 or response.status_code==200:
         payment_details = response.json();
         data = json.loads(payment_details.get("order_description"));
-        print(payment_details);
         
         good_to_go = payment_details.get("payment_status")=="finished"; #payment_details.payment_status=="confirming" or payment_details.payment_status=="confirmed" or payment_details.payment_status=="sending" or 
         
         user = get_object_or_404(User, username=data['creator']);
 
         if good_to_go:
-            trans = Transaction.objects.create(user=user,transaction_type='G',status='S',amount=payment_details.get("actually_paid"),payment_method="CRYPTO",narration=payment_id,benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
+            #trans = Transaction.objects.create(user=user,transaction_type='G',status='S',amount=payment_details.get("outcome_amount"),payment_method="CRYPTO",narration=payment_id,benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
+            trans = Transaction.objects.get(narration=payment_id);
+            trans.status = 'S';
             trans.save();
             
             user.total_revenue = user.total_revenue + payment_details.get("actually_paid");
@@ -204,7 +205,7 @@ def UpdateDeposit(payment_id):
                 status = 'F';
 
             if Transaction.objects.filter(narration=payment_id).exists()==False:
-                trans = Transaction.objects.create(user=user,transaction_type='G',status=status,amount=payment_details.get("actually_paid"),payment_method="CRYPTO",narration=payment_id,benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
+                trans = Transaction.objects.create(user=user,transaction_type='G',status=status,amount=payment_details.get("outcome_amount"),payment_method="CRYPTO",narration=payment_id,benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
                 trans.save();
             else:
                 trans = Transaction.objects.get(narration=payment_id);
