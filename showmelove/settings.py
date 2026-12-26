@@ -92,23 +92,23 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
 }
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'postgres', #'revayahfunds-db',
-        'USER': os.environ['DB_USER'],
-        'PASSWORD': os.environ['DB_PASSWORD'],
-        'HOST': 'db.prisma.io',
-        'PORT': '5432',
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'postgres', #'revayahfunds-db',
+#         'USER': os.environ['DB_USER'],
+#         'PASSWORD': os.environ['DB_PASSWORD'],
+#         'HOST': 'db.prisma.io',
+#         'PORT': '5432',
+#     }
+# }
 
 
 # Password validation
@@ -143,6 +143,7 @@ USE_TZ = True
 
 PAYSTACK_SECRET_KEY = os.environ['PAYSTACK_SECRET_KEY'];
 NOWPAYMENTS_IPN_SECRET = os.environ['NOWPAYMENTS_IPN_SECRET'];
+NOWPAYMENT_API_KEY = os.environ['NOWPAYMENT_API_KEY'];
 
 
 # Static files (CSS, JavaScript, Images)

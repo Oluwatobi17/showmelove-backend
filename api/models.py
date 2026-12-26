@@ -3,6 +3,7 @@ from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 
 class User(AbstractUser):
+    email = models.EmailField(unique=True);
     total_revenue = models.DecimalField(default=0.0, max_digits=15, decimal_places=2);
     available_balance = models.DecimalField(default=0.0, max_digits=15, decimal_places=2);
     about_you = models.TextField(default="");
@@ -37,7 +38,7 @@ class Transaction(models.Model):
     narration = models.CharField(blank=True,max_length=100);
     benefactor = models.CharField(blank=False,max_length=50);
     make_secret = models.BooleanField(default=False);
-    message = models.TextField(default="");
+    message = models.TextField(default=""); #stores wallet's network in the case of Withdraw
     date = models.DateTimeField(auto_now_add=True);
     user = models.ForeignKey(User, on_delete=models.CASCADE);
 

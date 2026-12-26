@@ -20,6 +20,7 @@ urlpatterns = [
     path("get-user/<str:username>/", views.UserPublicInfoView.as_view(), name="user_public_information"),
     path("changepassword/<int:pk>/", views.UpdatePasswordView.as_view(), name="update_password"),
     path("support/crypto/", views.nowpayments_ipn_webhook, name="nowpayments_ipn"),
+    path("crypto/payout/<int:pk>/", views.nowpayments_payout_ipn, name="nowpayments_payout_ipn"),
     path("paystack/confirmpayment/", views.paystack_webhook, name="paystack-webhook"),
     
     # path("merge-profit/", views.MergeProfitView, name="merge_profit"),

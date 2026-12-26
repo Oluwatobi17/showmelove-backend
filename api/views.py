@@ -6,14 +6,16 @@ from .models import User, Transaction
 from .email_utils import send_custom_email
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, HttpResponseBadRequest, HttpResponseForbidden
 from rest_framework.response import Response
 from rest_framework import status
 from decimal import Decimal
+import os
 import requests
 import hmac
 import hashlib
 import json
+import logging
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -51,7 +53,6 @@ class PasswordResetRequestView(APIView):
             status=status.HTTP_200_OK,
         )
 
-
 class PasswordResetConfirmView(APIView):
     permission_classes = [AllowAny]
 
@@ -70,7 +71,7 @@ class LoversTransactionsView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user;
-        return Transaction.objects.filter(user=user).order_by('-date');
+        return Transaction.objects.filter(user=user,transaction_type='G').order_by('-date');
 
 class PublicLoversTransactionsView(generics.ListAPIView):
     permission_classes = [AllowAny]
@@ -98,15 +99,42 @@ class WithdrawView(generics.CreateAPIView):
     def perform_create(self, serializer):
         if serializer.is_valid():
             amount = Decimal(serializer.validated_data['amount']);
-            user = User.objects.get(username=self.request.user)
+            user = User.objects.get(email=self.request.user)
 
             if(amount<=0 or amount>user.available_balance):
                 return;
 
-            serializer.save(user=self.request.user, transaction_type='W',status='P');
-            
-            user.available_balance = user.available_balance - amount;
-            user.save();
+            response = requests.post('https://api.nowpayments.io/v1/auth', json={
+                "email": os.environ['NOWPAYMENT_EMAIL'],
+                "password": os.environ['NOWPAYMENT_PASSWORD']
+            },headers={
+                "Content-Type": "application/json"
+            },timeout=20);
+
+            if response.status_code==200 or response.status_code==201:
+                token = response.json().get('token');
+
+                trans = Transaction.objects.create(user=user,benefactor='SML',amount=amount,receiving_details=self.request.data.get('receiving_details'),payment_method=self.request.data.get('payment_method'),message=self.request.data.get('network'),transaction_type='W',status='P');
+                trans.save();
+
+                response2 = requests.post('https://api.nowpayments.io/v1/payout', json={
+                    "ipn_callback_url": "https://showmelove-backend.vercel.app/api/crypto/payout/"+trans.pk+"/",
+                    "withdrawals": [{
+                        "address": self.request.data.get('receiving_details'),
+                        "currency": self.request.data.get('network'),
+                        "fiat_amount": amount,
+                        "fiat_currency": "usd",
+                        "ipn_callback_url": "https://showmelove-backend.vercel.app/api/crypto/payout/"+trans.pk+"/"
+                    }]
+                },headers={
+                    "Authorization": "Bearer "+token,
+                    "x-api-key": os.environ['NOWPAYMENT_API_KEY'],
+                    "Content-Type": "application/json"
+                },timeout=20);
+
+                if response2.status_code==201 or response2.status_code==200:
+                    user.available_balance = user.available_balance - amount;
+                    user.save();
 
 class RecentWithdrawalView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -179,7 +207,7 @@ def nowpayments_ipn_webhook(request):
 
 def UpdateDeposit(payment_id):
     response = requests.get('https://api.nowpayments.io/v1/payment/{}'.format(payment_id), headers={
-        "x-api-key": getattr(settings, 'NOWPAYMENTS_IPN_SECRET', '')
+        "x-api-key": getattr(settings, 'NOWPAYMENT_API_KEY', '')
     });
 
     if response.status_code==201 or response.status_code==200:
@@ -191,11 +219,13 @@ def UpdateDeposit(payment_id):
         user = get_object_or_404(User, username=data['creator']);
 
         if good_to_go:
-            trans = Transaction.objects.create(user=user,transaction_type='G',status='S',amount=payment_details.get("pay_amount"),payment_method="CRYPTO",benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
+            # trans = Transaction.objects.create(user=user,transaction_type='G',status='S',amount=payment_details.get("outcome_amount"),payment_method="CRYPTO",narration=payment_id,benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
+            trans = Transaction.objects.get(narration=payment_id);
+            trans.status = 'S';
             trans.save();
             
-            user.total_revenue = user.total_revenue + payment_details.get("pay_amount");
-            user.available_balance = user.available_balance + payment_details.get("pay_amount");
+            user.total_revenue = user.total_revenue + payment_details.get("outcome_amount");
+            user.available_balance = user.available_balance + payment_details.get("outcome_amount");
             user.save();
         else:
             status = 'P';
@@ -203,7 +233,7 @@ def UpdateDeposit(payment_id):
                 status = 'F';
 
             if Transaction.objects.filter(narration=payment_id).exists()==False:
-                trans = Transaction.objects.create(user=user,transaction_type='D',status=status,amount=payment_details.get("pay_amount"),payment_method="CRYPTO",receiving_wallet=payment_details.get("pay_address"),narration=payment_id);
+                trans = Transaction.objects.create(user=user,transaction_type='G',status=status,amount=payment_details.get("outcome_amount"),payment_method="CRYPTO",narration=payment_id,benefactor=data['benefactor'],make_secret=data['make_secret'],message=data['message']);
                 trans.save();
             else:
                 trans = Transaction.objects.get(narration=payment_id);
@@ -213,15 +243,6 @@ def UpdateDeposit(payment_id):
         return True;
     else:
         return False;
-
-
-# import hashlib
-# import hmac
-# import json
-# from django.conf import settings
-# from django.http import HttpResponse
-# from django.views.decorators.csrf import csrf_exempt
-# from django.views.decorators.http import require_POST
 
 @csrf_exempt
 @require_POST
@@ -288,3 +309,51 @@ class UpdateAboutYouView(generics.UpdateAPIView):
             {"detail": "Update successfully!"},
             status=status.HTTP_200_OK,
         )
+
+logger = logging.getLogger(__name__)
+
+def valid_signature(data, received):
+    message = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    expected = hmac.new(
+        settings.NOWPAYMENTS_IPN_SECRET.strip().encode(),
+        message.encode(),
+        hashlib.sha512,
+    ).hexdigest()
+    return hmac.compare_digest(expected.encode(), received.encode())
+
+@csrf_exempt
+@require_POST
+def nowpayments_payout_ipn(request):
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return HttpResponseBadRequest("Invalid JSON")
+
+    if not isinstance(data, dict):
+        return HttpResponseBadRequest("Invalid payload")
+
+    if not valid_signature(data, request.headers.get("x-nowpayments-sig", "")):
+        logger.warning("Invalid NOWPayments IPN signature")
+        return HttpResponseForbidden("Invalid signature")
+
+    status = str(data.get("status", "")).lower()
+
+    transaction = (
+        Transaction.objects.select_for_update()
+        .filter(pk=str(self.kwargs.get('pk')))
+        .first()
+    )
+    if transaction is None:
+        logger.warning("Unknown payout id: %s", data.get("id"))
+        return HttpResponse(status=404)
+
+    if status=="finished":
+        transaction.status = 'S';
+        transaction.save();
+    elif status=="failed" or status=="rejected":
+        status = "F";
+        user = get_object_or_404(User, email=transaction.user);
+        user.available_balance = user.available_balance + transaction.amount;
+        user.save();
+
+    return HttpResponse("OK")

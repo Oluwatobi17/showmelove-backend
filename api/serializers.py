@@ -24,14 +24,16 @@ class LoversTransactionsSerializer(serializers.ModelSerializer):
         fields = ["id","transaction_type","make_secret","amount","date","status","payment_method","benefactor","message"]
 
 class WithdrawalSerializer(serializers.ModelSerializer):
+    network = serializers.CharField(required=True,write_only=True);
+
     class Meta:
         model = Transaction
-        fields = ["amount","payment_method","receiving_details"]
+        fields = ["amount","payment_method","receiving_details", "network"]
 
 class RecentTransactionsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Transaction
-        fields = ["id","transaction_type", "amount", "date", "status", "payment_method", "user"]
+        fields = ["id","transaction_type", "amount", "date", "status", "payment_method", "user","receiving_details","message"]
 
 class UserInformationSerializer(serializers.ModelSerializer):
     class Meta:
