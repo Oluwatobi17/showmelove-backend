@@ -276,7 +276,7 @@ def paystack_webhook(request):
     if event == "charge.success":
         reference = data.get("reference")
         # amount = round(int(metadata.get('custom_fields')[0].get('value')))     # In cents (for USD) or kobo (for NGN)
-        amount = data.get("amount")/100;
+        amount = Decimal(data.get("amount")/100);
         # currency = data.get("currency")  # e.g., "USD"
         creator = metadata.get('custom_fields')[1].get('value')
         message = metadata.get('custom_fields')[2].get('value')
