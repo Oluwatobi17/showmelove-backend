@@ -271,17 +271,17 @@ def paystack_webhook(request):
     event = payload.get("event")
     data = payload.get("data", {})
     metadata = data.get("metadata", {})
-    print(metadata);
+    print(data);
 
     # 3. Handle successful charges
     if event == "charge.success":
         reference = data.get("reference")
-        amount = round(int(metadata.get('custom_fields')[0].get('amount')))     # In cents (for USD) or kobo (for NGN)
+        amount = round(int(metadata.get('custom_fields')[0].get('value')))     # In cents (for USD) or kobo (for NGN)
         # currency = data.get("currency")  # e.g., "USD"
-        creator = metadata.get('custom_fields')[1].get('creator')
-        message = metadata.get('custom_fields')[2].get('message')
-        benefactor = metadata.get('custom_fields')[3].get('benefactor')
-        make_secret = metadata.get('custom_fields')[4].get('make_secret')
+        creator = metadata.get('custom_fields')[1].get('value')
+        message = metadata.get('custom_fields')[2].get('value')
+        benefactor = metadata.get('custom_fields')[3].get('value')
+        make_secret = metadata.get('custom_fields')[4].get('value')
 
         # Fetch your order by `reference`
         user = get_object_or_404(User, username=creator);
